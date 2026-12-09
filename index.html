@@ -1,0 +1,1455 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AMARE Delivery Receipt Maker</title>
+
+<style>
+:root {
+  --navy: #15395b;
+  --blue: #246b9f;
+  --light: #f4f7fa;
+  --line: #d8e0e8;
+  --text: #1e293b;
+  --muted: #64748b;
+  --danger: #b42318;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: Arial, Helvetica, sans-serif;
+  background: #eef2f6;
+  color: var(--text);
+}
+
+header.appbar {
+  background: var(--navy);
+  color: #fff;
+  padding: 16px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+header.appbar h1 {
+  font-size: 20px;
+  margin: 0;
+}
+
+header.appbar span {
+  font-size: 12px;
+  opacity: .8;
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(340px, 460px) 1fr;
+  gap: 18px;
+  max-width: 1500px;
+  margin: 18px auto;
+  padding: 0 18px;
+}
+
+.panel {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 0 3px 14px rgba(15, 23, 42, .06);
+}
+
+.form-panel {
+  padding: 18px;
+  max-height: calc(100vh - 105px);
+  overflow: auto;
+}
+
+.preview-panel {
+  padding: 18px;
+  min-width: 0;
+}
+
+h2 {
+  font-size: 16px;
+  margin: 0 0 14px;
+  color: var(--navy);
+}
+
+.section {
+  padding: 0 0 18px;
+  margin-bottom: 18px;
+  border-bottom: 1px solid #e8edf2;
+}
+
+.section:last-child {
+  border-bottom: 0;
+  margin-bottom: 0;
+}
+
+label {
+  display: block;
+  font-weight: 700;
+  font-size: 12px;
+  margin: 10px 0 5px;
+}
+
+input, select, button {
+  font: inherit;
+}
+
+input, select {
+  width: 100%;
+  padding: 10px 11px;
+  border: 1px solid #cbd5e1;
+  border-radius: 7px;
+  background: #fff;
+  color: var(--text);
+}
+
+input:focus, select:focus {
+  outline: 2px solid rgba(36, 107, 159, .18);
+  border-color: var(--blue);
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.waybill-row {
+  display: grid;
+  grid-template-columns: 1fr 36px;
+  gap: 7px;
+  margin-bottom: 7px;
+  align-items: end;
+}
+
+.waybill-row label {
+  margin-top: 0;
+}
+
+.remove-btn {
+  height: 38px;
+  border: 1px solid #f1b5b0;
+  background: #fff5f4;
+  color: var(--danger);
+  border-radius: 7px;
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.btn-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+button.primary,
+button.secondary {
+  border: 0;
+  border-radius: 8px;
+  padding: 10px 14px;
+  cursor: pointer;
+  font-weight: 700;
+}
+
+button.primary {
+  background: var(--blue);
+  color: #fff;
+}
+
+button.secondary {
+  background: #e9eef4;
+  color: var(--navy);
+}
+
+button.primary:hover {
+  filter: brightness(.95);
+}
+
+.hint {
+  font-size: 11px;
+  color: var(--muted);
+  line-height: 1.45;
+}
+
+.status {
+  font-size: 12px;
+  margin-top: 7px;
+  min-height: 16px;
+}
+
+.status.error {
+  color: var(--danger);
+}
+
+.status.ok {
+  color: #18794e;
+}
+
+.preview-wrap {
+  overflow: auto;
+  background: #e9edf2;
+  padding: 24px;
+  border-radius: 9px;
+  min-height: calc(100vh - 145px);
+}
+
+#receipt {
+  width: 210mm;
+  min-height: 297mm;
+  height: auto;
+  margin: 0 auto;
+  background: #fff;
+  position: relative;
+  padding: 14mm 15mm 13mm;
+  box-shadow: 0 2px 15px rgba(0, 0, 0, .12);
+  overflow: visible;
+}
+
+.block-title,
+table,
+.signatures {
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+.watermark {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.watermark img {
+  width: 58%;
+  opacity: .10;
+}
+
+.receipt-content {
+  position: relative;
+  z-index: 1;
+}
+
+.doc-head {
+  display: grid;
+  grid-template-columns: 150px 1fr;
+  gap: 18px;
+  align-items: start;
+  border-bottom: 2px solid #1f2937;
+  padding-bottom: 14px;
+}
+
+.logo {
+  width: 145px;
+  max-height: 82px;
+  object-fit: contain;
+  object-position: left top;
+}
+
+.company {
+  font-size: 11px;
+  line-height: 1.45;
+  text-align: right;
+}
+
+.company strong {
+  font-size: 13px;
+}
+
+.title {
+  text-align: center;
+  font-size: 25px;
+  font-weight: 800;
+  letter-spacing: .4px;
+  margin: 24px 0 8px;
+  text-transform: uppercase;
+}
+
+.dr-number {
+  text-align: center;
+  font-size: 13px;
+  font-weight: 700;
+  margin-bottom: 24px;
+}
+
+.meta {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px 26px;
+  font-size: 11px;
+  margin-bottom: 20px;
+}
+
+.field-line {
+  border-bottom: 1px solid #8b95a1;
+  min-height: 19px;
+  padding-bottom: 2px;
+}
+
+.field-line .label {
+  font-weight: 700;
+  display: inline-block;
+  margin-right: 7px;
+}
+
+.block-title {
+  font-size: 12px;
+  font-weight: 800;
+  text-transform: uppercase;
+  background: #eef2f6;
+  border: 1px solid #cbd5e1;
+  padding: 7px;
+  margin-top: 15px;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 11px;
+}
+
+th, td {
+  border: 1px solid #7c8793;
+  padding: 8px 7px;
+  text-align: left;
+}
+
+th {
+  background: #f3f5f7;
+}
+
+td.qty, th.qty {
+  text-align: center;
+  width: 120px;
+}
+
+.totals {
+  text-align: right;
+  font-size: 12px;
+  font-weight: 700;
+  margin-top: 9px;
+}
+
+.disclaimer {
+  font-size: 8px;
+  font-style: italic;
+  line-height: 1.35;
+  color: #64748b;
+  margin-top: 7px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.signatures {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 60px;
+  margin-top: 48px;
+  font-size: 10px;
+  text-align: center;
+}
+
+.sig-line {
+  border-bottom: 1px solid #333;
+  height: 24px;
+  margin-bottom: 5px;
+}
+
+.footer-note {
+  font-size: 9px;
+  color: #64748b;
+  margin-top: 22px;
+  text-align: center;
+}
+
+.packing-appendix {
+  break-before: page;
+  page-break-before: always;
+  margin: 0;
+  padding: 0;
+}
+
+.packing-appendix h2 {
+  font-size: 16px;
+  margin: 0 0 12px;
+  padding-bottom: 8px;
+  border-bottom: 2px solid #1f2937;
+}
+
+.packing-page {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 265mm;
+  object-fit: contain;
+  margin: 0 auto 8mm;
+  break-after: page;
+  page-break-after: always;
+}
+
+.packing-page:last-child {
+  break-after: auto;
+  page-break-after: auto;
+}
+
+.packing-image {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 265mm;
+  object-fit: contain;
+  margin: 0 auto;
+}
+
+.packing-empty {
+  font-size: 12px;
+  color: #64748b;
+}
+
+.provider-options {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.provider-option {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 68px;
+  padding: 7px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: #fff;
+  cursor: pointer;
+  transition: border-color .15s, box-shadow .15s, background .15s;
+}
+
+.provider-option:hover {
+  border-color: var(--blue);
+  background: #f8fbfd;
+}
+
+.provider-option.selected {
+  border: 2px solid var(--blue);
+  box-shadow: 0 0 0 2px rgba(36, 107, 159, .08);
+  background: #f8fbfd;
+}
+
+.provider-option input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+  width: 1px;
+}
+
+.provider-option img {
+  max-width: 100%;
+  max-height: 46px;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+}
+
+.provider-option .provider-check {
+  position: absolute;
+  bottom: 4px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 11px;
+  height: 11px;
+  border: 1px solid #94a3b8;
+  border-radius: 50%;
+  background: #fff;
+}
+
+.provider-option.selected .provider-check {
+  border: 3px solid var(--blue);
+}
+
+.provider-logo {
+  max-width: 150px;
+  max-height: 38px;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  vertical-align: middle;
+}
+
+.provider-logo.empty {
+  display: none;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (max-width: 900px) {
+  .layout {
+    grid-template-columns: 1fr;
+  }
+
+  .form-panel {
+    max-height: none;
+  }
+
+  .preview-wrap {
+    min-height: auto;
+  }
+}
+
+@page {
+  size: A4 portrait;
+  margin: 1in;
+}
+
+@media print {
+  html, body {
+    width: 210mm;
+    min-height: 297mm;
+    height: auto;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #fff;
+  }
+
+  body {
+    display: block;
+    overflow: visible;
+  }
+
+  .appbar,
+  .form-panel,
+  .preview-panel > h2 {
+    display: none !important;
+  }
+
+  .layout {
+    display: block;
+    width: 210mm;
+    min-height: 297mm;
+    height: auto;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  .preview-panel {
+    display: block !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    width: 210mm;
+    min-height: 297mm;
+    height: auto;
+    background: #fff !important;
+  }
+
+  .preview-wrap {
+    display: block !important;
+    width: 210mm;
+    min-height: 297mm;
+    height: auto;
+    padding: 0 !important;
+    margin: 0 !important;
+    background: #fff !important;
+    overflow: visible !important;
+  }
+
+  #receipt {
+    display: block !important;
+    box-shadow: none !important;
+    margin: 0 auto !important;
+    width: auto !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    page-break-after: auto !important;
+    page-break-before: auto !important;
+  }
+
+  .block-title,
+  table,
+  .signatures {
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<header class="appbar">
+  <h1>AMARE Delivery Receipt Maker</h1>
+  <span>Delivery receipt document generator</span>
+</header>
+
+<main class="layout">
+
+  <section class="panel form-panel">
+
+    <div class="section">
+      <h2>Delivery Receipt</h2>
+
+      <label for="drNumber">Delivery receipt number</label>
+      <input id="drNumber" type="text" readonly>
+
+      <label for="receiptDate">Date</label>
+      <input id="receiptDate" type="date" readonly>
+
+      <div id="numberStatus" class="status"></div>
+
+      <p class="hint">
+        Starts at AMARE-DR-003. Numbers saved by this browser
+        are reserved and skipped automatically.
+      </p>
+    </div>
+
+    <div class="section">
+      <h2>Receiver details</h2>
+
+      <label for="receiverName">Receiver name</label>
+      <input id="receiverName" type="text" placeholder="Enter receiver name">
+
+      <label for="receiverAddress">Receiver address</label>
+      <input id="receiverAddress" type="text" placeholder="Enter receiver address">
+
+      <label for="receiverContact">Receiver contact number</label>
+      <input id="receiverContact" type="tel" placeholder="Enter contact number">
+    </div>
+
+    <div class="section">
+      <h2>Package details</h2>
+
+      <label for="totalBoxesInput">Total Number of Boxes</label>
+      <input
+        id="totalBoxesInput"
+        type="number"
+        min="0"
+        step="1"
+        value="0"
+        placeholder="Enter total boxes"
+      >
+
+      <label for="totalPallets">Total Number of Pallets</label>
+      <input
+        id="totalPallets"
+        type="number"
+        min="0"
+        step="1"
+        value="0"
+        placeholder="Enter total pallets"
+      >
+
+      <p class="hint">
+        Enter the total number of boxes and pallets separately.
+        These totals will appear on the delivery receipt.
+      </p>
+
+      <label>Waybill Details</label>
+      <div id="waybills"></div>
+
+      <div class="btn-row" style="margin-top:8px">
+        <button class="secondary" type="button" id="addWaybill">
+          + Add waybill
+        </button>
+      </div>
+
+      <label for="excelFile" style="margin-top:14px">
+        Import package template (Excel)
+      </label>
+      <input id="excelFile" type="file" accept=".xlsx,.xls,.csv">
+
+      <p class="hint">
+        Expected columns: Waybill number, Box Code, Box quantity. Box quantity is ignored; enter the total number of boxes above.
+        Imported box code is displayed as KKX (AMARE GROUP)
+        regardless of spreadsheet content.
+      </p>
+
+      <div id="uploadStatus" class="status"></div>
+
+      <label for="packingListFile">Upload packing list (PDF or image)</label>
+      <input id="packingListFile" type="file" accept=".pdf,image/*">
+
+      <p class="hint">
+        The uploaded packing list will be included at the end of
+        the exported delivery receipt. Box totals are based only
+        on the packing list provided.
+      </p>
+
+      <div id="packingListStatus" class="status"></div>
+    </div>
+
+    <div class="section">
+      <h2>Driver's details</h2>
+
+      <label for="driverName">Name</label>
+      <input id="driverName" type="text" placeholder="Driver name">
+
+      <div class="row">
+        <div>
+          <label for="plateNumber">Plate number</label>
+          <input id="plateNumber" type="text" placeholder="Plate number">
+        </div>
+
+        <div>
+          <label for="driverContact">Contact number</label>
+          <input id="driverContact" type="tel" placeholder="Contact number">
+        </div>
+      </div>
+
+      <label for="courierReference">Courier Reference #</label>
+      <input id="courierReference" type="text" placeholder="Courier reference number">
+
+      <label>Transport provider</label>
+
+      <div
+        id="providerOptions"
+        class="provider-options"
+        role="radiogroup"
+        aria-label="Select transport provider"
+      >
+        <label class="provider-option" data-provider="AP Cargo" title="AP Cargo">
+          <input type="radio" name="provider" value="AP Cargo">
+          <img src="https://i.imgur.com/sOUokLS.png" alt="AP Cargo">
+          <span class="provider-check" aria-hidden="true"></span>
+        </label>
+
+        <label class="provider-option" data-provider="Gogo Xpress" title="Gogo Xpress">
+          <input type="radio" name="provider" value="Gogo Xpress">
+          <img src="https://i.imgur.com/tOVpede.png" alt="Gogo Xpress">
+          <span class="provider-check" aria-hidden="true"></span>
+        </label>
+
+        <label class="provider-option" data-provider="Grab Express" title="Grab Express">
+          <input type="radio" name="provider" value="Grab Express">
+          <img src="https://i.imgur.com/wdVab9g.png" alt="Grab Express">
+          <span class="provider-check" aria-hidden="true"></span>
+        </label>
+
+        <label class="provider-option" data-provider="Lalamove" title="Lalamove">
+          <input type="radio" name="provider" value="Lalamove">
+          <img src="https://i.imgur.com/O88jczK.png" alt="Lalamove">
+          <span class="provider-check" aria-hidden="true"></span>
+        </label>
+
+        <label class="provider-option" data-provider="Transportify" title="Transportify">
+          <input type="radio" name="provider" value="Transportify">
+          <img src="https://i.imgur.com/BKb1LHp.png" alt="Transportify">
+          <span class="provider-check" aria-hidden="true"></span>
+        </label>
+      </div>
+
+      <input id="provider" type="hidden" value="">
+
+      <p class="hint">Select the transport provider logo.</p>
+    </div>
+
+    <div class="btn-row">
+      <button class="primary" type="button" id="savePdf">Save as PDF</button>
+      <button class="secondary" type="button" id="printPdf">Print / PDF Preview</button>
+      <button class="secondary" type="button" id="resetBtn">Reset fields</button>
+    </div>
+
+    <div id="actionStatus" class="status"></div>
+
+  </section>
+
+  <section class="panel preview-panel">
+    <h2>Preview</h2>
+
+    <div class="preview-wrap">
+
+      <div id="receipt">
+
+        <div class="watermark">
+          <img src="https://i.imgur.com/fzkEEni.png" alt="">
+        </div>
+
+        <div class="receipt-content">
+
+          <div class="doc-head">
+            <img class="logo" src="https://i.imgur.com/D6U29gI.png" alt="Company logo">
+
+            <div class="company">
+              <strong>KK LOGISTICS CORPORATION</strong><br>
+              Agusto Francisco street, Barangay 750,<br>
+              San Andres Bukid, Manila, Metro Manila,<br>
+              Philippines.
+            </div>
+          </div>
+
+          <div class="title">Delivery Receipt</div>
+
+          <div class="dr-number" id="pDrNumber">AMARE-DR-003</div>
+
+          <div class="meta">
+            <div class="field-line">
+              <span class="label">Date:</span>
+              <span id="pReceiptDate"></span>
+            </div>
+
+            <div class="field-line">
+              <span class="label">Receiver:</span>
+              <span id="pReceiverName"></span>
+            </div>
+
+            <div class="field-line">
+              <span class="label">Contact:</span>
+              <span id="pReceiverContact"></span>
+            </div>
+
+            <div class="field-line" style="grid-column:1/-1">
+              <span class="label">Address:</span>
+              <span id="pReceiverAddress"></span>
+            </div>
+          </div>
+
+          <div class="block-title">Package Details</div>
+
+          <table>
+            <thead>
+              <tr>
+                <th>Waybill Number</th>
+                <th>Box Code</th>
+                <th class="qty">Box Quantity</th>
+              </tr>
+            </thead>
+            <tbody id="pPackages"></tbody>
+          </table>
+
+          <!-- NEW: Pallet total; existing box total is retained -->
+          <div class="totals">
+            Total pallets: <span id="pTotalPallets">0</span>
+          </div>
+
+          <div class="totals">
+            Total boxes: <span id="pTotal">0</span>
+          </div>
+
+          <div class="disclaimer">
+            <strong>Disclaimer:</strong>
+            <i>
+              The box quantities and total shown above are based solely
+              on the packing list provided.
+            </i>
+          </div>
+
+          <div class="block-title">Driver's Details</div>
+
+          <table>
+            <tbody>
+              <tr>
+                <td style="width:30%"><strong>Name</strong></td>
+                <td id="pDriverName"></td>
+              </tr>
+              <tr>
+                <td><strong>Plate Number</strong></td>
+                <td id="pPlate"></td>
+              </tr>
+              <tr>
+                <td><strong>Contact Number</strong></td>
+                <td id="pDriverContact"></td>
+              </tr>
+              <tr>
+                <td><strong>Courier Reference #</strong></td>
+                <td id="pCourierReference"></td>
+              </tr>
+              <tr>
+                <td><strong>Transport Provider</strong></td>
+                <td id="pProvider"></td>
+              </tr>
+            </tbody>
+          </table>
+
+          <div class="footer-note">
+            This document serves as proof of delivery receipt.
+          </div>
+
+        </div>
+      </div>
+
+      <div id="packingAppendix" class="packing-appendix" style="display:none"></div>
+
+    </div>
+  </section>
+
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+
+<script>
+(() => {
+  const USED_KEY = 'amare_delivery_receipt_used_numbers_v3';
+  const START = 3;
+  const $ = id => document.getElementById(id);
+
+  const escapeHtml = s => String(s ?? '').replace(/[&<>"']/g, c => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#039;'
+  }[c]));
+
+  function usedNumbers() {
+    try {
+      return new Set(JSON.parse(localStorage.getItem(USED_KEY) || '[]'));
+    } catch (e) {
+      return new Set();
+    }
+  }
+
+  function saveUsed(set) {
+    localStorage.setItem(
+      USED_KEY,
+      JSON.stringify([...set].sort((a, b) => a - b))
+    );
+  }
+
+  function numberFor(n) {
+    return 'AMARE-DR-' + String(n).padStart(3, '0');
+  }
+
+  function nextAvailable() {
+    const used = usedNumbers();
+    let n = START;
+
+    while (used.has(n)) n++;
+
+    return n;
+  }
+
+  function setNumber(n) {
+    $('drNumber').value = numberFor(n);
+    $('pDrNumber').textContent = numberFor(n);
+  }
+
+  function setToday() {
+    const now = new Date();
+
+    const localDate = new Date(
+      now.getTime() - now.getTimezoneOffset() * 60000
+    ).toISOString().slice(0, 10);
+
+    $('receiptDate').value = localDate;
+    $('pReceiptDate').textContent = localDate;
+  }
+
+  function addWaybill(waybill = '') {
+    const row = document.createElement('div');
+
+    row.className = 'waybill-row';
+
+    row.innerHTML = `
+      <div>
+        <label>Waybill number</label>
+        <input
+          class="wb"
+          type="text"
+          value="${escapeHtml(waybill)}"
+          placeholder="Waybill number"
+        >
+      </div>
+
+      <button class="remove-btn" type="button" title="Remove">×</button>
+    `;
+
+    row.querySelector('.remove-btn').addEventListener('click', () => {
+      row.remove();
+      updatePreview();
+    });
+
+    row.querySelectorAll('input').forEach(input => {
+      input.addEventListener('input', updatePreview);
+    });
+
+    $('waybills').appendChild(row);
+
+    updatePreview();
+  }
+
+  function packageRows() {
+    return [...document.querySelectorAll('#waybills .waybill-row')].map(row => ({
+      waybill: row.querySelector('.wb').value.trim()
+    }));
+  }
+
+  function updatePreview() {
+    $('pReceiptDate').textContent = $('receiptDate').value;
+    $('pReceiverName').textContent = $('receiverName').value;
+    $('pReceiverAddress').textContent = $('receiverAddress').value;
+    $('pReceiverContact').textContent = $('receiverContact').value;
+
+    $('pDriverName').textContent = $('driverName').value.trim();
+    $('pPlate').textContent = $('plateNumber').value;
+    $('pDriverContact').textContent = $('driverContact').value;
+    $('pCourierReference').textContent = $('courierReference').value;
+
+    const provider = $('provider').value;
+    $('pProvider').textContent = provider;
+
+    const rows = packageRows();
+
+    $('pPackages').innerHTML = rows.length
+      ? rows.map((x, i) => `
+          <tr>
+            <td>${escapeHtml(x.waybill)}</td>
+            <td>KKX (AMARE GROUP)</td>
+            <td class="qty">${i === 0 ? escapeHtml($('totalBoxesInput').value || '0') : ''}</td>
+          </tr>
+        `).join('')
+      : `
+          <tr>
+            <td>&nbsp;</td>
+            <td>KKX (AMARE GROUP)</td>
+            <td class="qty">&nbsp;</td>
+          </tr>
+        `;
+
+    // Manually entered total box count.
+    const totalBoxes = Math.max(
+      0,
+      parseInt($('totalBoxesInput').value, 10) || 0
+    );
+
+    // Manually entered total pallet count.
+    const totalPallets = Math.max(
+      0,
+      parseInt($('totalPallets').value, 10) || 0
+    );
+
+    $('pTotal').textContent = totalBoxes;
+    $('pTotalPallets').textContent = totalPallets;
+  }
+
+  // Update the preview whenever form fields change.
+  document.querySelectorAll('input, select').forEach(el => {
+    if (
+      el.id !== 'excelFile' &&
+      el.id !== 'packingListFile' &&
+      el.id !== 'drNumber' &&
+      el.id !== 'provider'
+    ) {
+      el.addEventListener('input', updatePreview);
+    }
+
+    if (el.tagName === 'SELECT') {
+      el.addEventListener('change', updatePreview);
+    }
+  });
+
+  // Transport provider selection.
+  document.querySelectorAll('.provider-option').forEach(option => {
+    option.addEventListener('click', () => {
+      const value = option.dataset.provider;
+
+      $('provider').value = value;
+
+      document.querySelectorAll('.provider-option').forEach(o => {
+        o.classList.toggle('selected', o === option);
+      });
+
+      option.querySelector('input').checked = true;
+
+      updatePreview();
+    });
+  });
+
+  $('addWaybill').addEventListener('click', () => addWaybill());
+
+  // Import package rows from Excel or CSV.
+  $('excelFile').addEventListener('change', async e => {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    $('uploadStatus').textContent = 'Reading spreadsheet…';
+    $('uploadStatus').className = 'status';
+
+    try {
+      if (typeof XLSX === 'undefined') {
+        throw new Error(
+          'The Excel reader could not be loaded. Please check your internet connection and reload the page.'
+        );
+      }
+
+      const data = await file.arrayBuffer();
+
+      const wb = XLSX.read(data, {
+        type: 'array',
+        cellText: true,
+        cellDates: true
+      });
+
+      if (!wb.SheetNames || !wb.SheetNames.length) {
+        throw new Error('No worksheet was found in the Excel file.');
+      }
+
+      const ws = wb.Sheets[wb.SheetNames[0]];
+
+      const rows = XLSX.utils.sheet_to_json(ws, {
+        header: 1,
+        defval: '',
+        raw: false
+      });
+
+      if (!rows.length) {
+        throw new Error('The spreadsheet is empty.');
+      }
+
+      const normalizeHeader = value => String(value ?? '')
+        .replace(/\uFEFF/g, '')
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, ' ')
+        .trim();
+
+      const headerMatches = row => {
+        const headers = row.map(normalizeHeader);
+
+        const find = patterns => headers.findIndex(
+          h => patterns.some(p => h === p || h.includes(p))
+        );
+
+        return {
+          waybill: find(['waybill', 'way bill']),
+          qty: find(['quantity', 'box quantity', 'qty', 'box qty'])
+        };
+      };
+
+      // Find the header row, including files with titles above it.
+      let headerRowIndex = -1;
+      let wi = -1;
+      let qi = -1;
+
+      for (let i = 0; i < Math.min(rows.length, 10); i++) {
+        const found = headerMatches(rows[i]);
+
+        if (found.waybill >= 0 && found.qty >= 0) {
+          headerRowIndex = i;
+          wi = found.waybill;
+          qi = found.qty;
+          break;
+        }
+      }
+
+      // Fall back to the template's A:C layout.
+      if (headerRowIndex < 0) {
+        headerRowIndex = 0;
+        wi = 0;
+        qi = 2;
+      }
+
+      const imported = rows.slice(headerRowIndex + 1)
+        .map(r => ({
+          waybill: String(r[wi] ?? '').trim(),
+          qty: String(r[qi] ?? '').trim()
+        }))
+        .filter(r => r.waybill !== '' || r.qty !== '');
+
+      if (!imported.length) {
+        throw new Error(
+          'No package rows were found. Use columns "Waybill #", "Box Code", and "Quantity" with data starting below the header.'
+        );
+      }
+
+      $('waybills').innerHTML = '';
+
+      imported.forEach(r => addWaybill(r.waybill, r.qty));
+
+      updatePreview();
+
+      $('uploadStatus').textContent =
+        `Imported ${imported.length} package row(s) from ${file.name}.`;
+
+      $('uploadStatus').className = 'status ok';
+
+    } catch (err) {
+      $('uploadStatus').textContent =
+        err.message || 'Could not read the spreadsheet.';
+
+      $('uploadStatus').className = 'status error';
+
+    } finally {
+      e.target.value = '';
+    }
+  });
+
+  // Upload and display a packing list as an appendix.
+  $('packingListFile').addEventListener('change', async e => {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    const appendix = $('packingAppendix');
+
+    appendix.innerHTML = '';
+    appendix.style.display = 'block';
+
+    $('packingListStatus').textContent = 'Preparing packing list…';
+    $('packingListStatus').className = 'status';
+
+    try {
+      const heading = document.createElement('h2');
+      heading.textContent = 'Attached Packing List';
+
+      appendix.appendChild(heading);
+
+      if (
+        file.type === 'application/pdf' ||
+        /\.pdf$/i.test(file.name)
+      ) {
+        if (typeof pdfjsLib === 'undefined') {
+          throw new Error(
+            'The PDF reader could not be loaded. Check your internet connection and reload the page.'
+          );
+        }
+
+        pdfjsLib.GlobalWorkerOptions.workerSrc =
+          'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+        const bytes = new Uint8Array(await file.arrayBuffer());
+
+        const pdf = await pdfjsLib.getDocument({ data: bytes }).promise;
+
+        for (let pageNo = 1; pageNo <= pdf.numPages; pageNo++) {
+          const page = await pdf.getPage(pageNo);
+          const viewport = page.getViewport({ scale: 1.5 });
+
+          const canvas = document.createElement('canvas');
+
+          canvas.className = 'packing-page';
+          canvas.width = viewport.width;
+          canvas.height = viewport.height;
+
+          await page.render({
+            canvasContext: canvas.getContext('2d'),
+            viewport
+          }).promise;
+
+          appendix.appendChild(canvas);
+        }
+
+      } else if (file.type.startsWith('image/')) {
+        const img = document.createElement('img');
+
+        img.className = 'packing-image';
+        img.alt = 'User-uploaded packing list';
+
+        img.src = await new Promise((resolve, reject) => {
+          const reader = new FileReader();
+
+          reader.onload = () => resolve(reader.result);
+          reader.onerror = reject;
+
+          reader.readAsDataURL(file);
+        });
+
+        appendix.appendChild(img);
+
+      } else {
+        throw new Error('Please upload a PDF or image file.');
+      }
+
+      $('packingListStatus').textContent =
+        `Packing list attached: ${file.name}`;
+
+      $('packingListStatus').className = 'status ok';
+
+    } catch (err) {
+      appendix.innerHTML = '';
+      appendix.style.display = 'none';
+
+      $('packingListStatus').textContent =
+        err.message || 'Could not read the packing list.';
+
+      $('packingListStatus').className = 'status error';
+
+    } finally {
+      e.target.value = '';
+    }
+  });
+
+  // Save the delivery receipt as PDF.
+  $('savePdf').addEventListener('click', async () => {
+    const n = parseInt(
+      $('drNumber').value.replace('AMARE-DR-', ''),
+      10
+    );
+
+    const used = usedNumbers();
+
+    if (used.has(n)) {
+      const next = nextAvailable();
+
+      setNumber(next);
+
+      $('actionStatus').textContent =
+        `That number is already used. Switched to ${numberFor(next)}.`;
+
+      $('actionStatus').className = 'status error';
+
+      return;
+    }
+
+    updatePreview();
+
+    $('receipt').style.width = '210mm';
+    $('receipt').style.height = 'auto';
+    $('receipt').style.minHeight = '297mm';
+
+    $('actionStatus').textContent = 'Generating A4 PDF…';
+    $('actionStatus').className = 'status';
+
+    try {
+      const options = {
+        margin: 0,
+        filename: `${numberFor(n)}.pdf`,
+
+        image: {
+          type: 'jpeg',
+          quality: 1
+        },
+
+        html2canvas: {
+          scale: 2,
+          useCORS: true,
+          allowTaint: false,
+          backgroundColor: '#ffffff',
+          width: 794,
+          height: 1123,
+          windowWidth: 794,
+          windowHeight: 1123
+        },
+
+        jsPDF: {
+          unit: 'mm',
+          format: 'a4',
+          orientation: 'portrait',
+          compress: true
+        },
+
+        pagebreak: {
+          mode: ['css', 'legacy']
+        }
+      };
+
+      await html2pdf()
+        .set(options)
+        .from($('receipt'))
+        .save();
+
+      $('receipt').style.width = '210mm';
+      $('receipt').style.height = 'auto';
+      $('receipt').style.minHeight = '297mm';
+
+      // Reserve the number only after successful PDF export.
+      used.add(n);
+      saveUsed(used);
+
+      const next = nextAvailable();
+      setNumber(next);
+
+      $('actionStatus').textContent =
+        `Saved ${numberFor(n)}.pdf. Next receipt number: ${numberFor(next)}.`;
+
+      $('actionStatus').className = 'status ok';
+
+    } catch (err) {
+      $('actionStatus').textContent =
+        'PDF export failed. Check your browser permissions and try again.';
+
+      $('actionStatus').className = 'status error';
+    }
+  });
+
+  // Open browser print dialog.
+  $('printPdf').addEventListener('click', () => {
+    updatePreview();
+
+    $('actionStatus').textContent = 'Opening print / PDF preview…';
+    $('actionStatus').className = 'status';
+
+    setTimeout(() => window.print(), 50);
+  });
+
+  // Reset form fields while preserving receipt number history.
+  $('resetBtn').addEventListener('click', () => {
+    [
+      'receiverName',
+      'receiverAddress',
+      'receiverContact',
+      'driverName',
+      'plateNumber',
+      'driverContact',
+      'courierReference'
+    ].forEach(id => {
+      $(id).value = '';
+    });
+
+    // Reset manually entered package totals to zero.
+    $('totalBoxesInput').value = '0';
+    $('totalPallets').value = '0';
+
+    $('provider').value = '';
+
+    document.querySelectorAll('.provider-option').forEach(o => {
+      o.classList.remove('selected');
+      o.querySelector('input').checked = false;
+    });
+
+    $('waybills').innerHTML = '';
+    addWaybill();
+
+    $('excelFile').value = '';
+    $('uploadStatus').textContent = '';
+
+    $('packingListFile').value = '';
+    $('packingListStatus').textContent = '';
+
+    $('packingAppendix').innerHTML = '';
+    $('packingAppendix').style.display = 'none';
+
+    $('actionStatus').textContent = '';
+
+    setNumber(nextAvailable());
+    setToday();
+    updatePreview();
+  });
+
+  // Initialize the receipt.
+  setNumber(nextAvailable());
+  setToday();
+  addWaybill();
+
+})();
+</script>
+
+</body>
+</html>
